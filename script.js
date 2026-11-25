@@ -78,75 +78,6 @@ function updatePageChrome() {
   }
 }
 
-window.addEventListener("scroll", () => {
-  if (!pageChromeFrame) {
-    pageChromeFrame = window.requestAnimationFrame(updatePageChrome);
-  }
-}, { passive: true });
-
-const sectionLinks = [...primaryNav.querySelectorAll('a[href^="#"]')];
-const navSections = [...new Set(sectionLinks.map((link) => link.hash.slice(1)))]
-  .map((id) => document.getElementById(id))
-  .filter(Boolean);
-
-if ("IntersectionObserver" in window) {
-  const sectionObserver = new IntersectionObserver((entries) => {
-    const activeSection = entries.find((entry) => entry.isIntersecting)?.target;
-    if (!activeSection) return;
-
-    sectionLinks.forEach((link) => {
-      if (link.hash === `#${activeSection.id}`) {
-        link.setAttribute("aria-current", "location");
-      } else {
-        link.removeAttribute("aria-current");
-      }
-    });
-  }, { rootMargin: "-25% 0px -65% 0px" });
-
-  navSections.forEach((section) => sectionObserver.observe(section));
-}
-
-updatePageChrome();
-
-const inquiryForm = document.querySelector("#inquiry-form");
-const formFeedback = document.querySelector("#form-feedback");
-const statusFeedback = document.querySelector("#status-feedback");
-const gradeSelect = document.querySelector("#grade");
-const strandRow = document.querySelector("#strand-row");
-const strandSelect = document.querySelector("#strand");
-const submitButton = inquiryForm.querySelector('button[type="submit"]');
-const responseFrame = document.querySelector('iframe[name="google-form-response"]');
-const accountLoginTrigger = document.querySelector("#account-login-trigger");
-const accountLoginDialog = document.querySelector("#account-login-dialog");
-const accountLoginForm = document.querySelector("#account-login-form");
-const accountLoginEmail = document.querySelector("#account-login-email");
-const accountLoginEmailField = document.querySelector("#account-login-email-field");
-const accountLoginSubmit = document.querySelector("#account-login-submit");
-const accountLogoutButton = document.querySelector("#account-logout");
-const accountLoginFeedback = document.querySelector("#account-login-feedback");
-let submissionInProgress = false;
-let statusCheckInProgress = false;
-let accountStatusRefreshTimer = null;
-
-function updateStrandField() {
-  const isSeniorHigh = gradeSelect.value === "SHS";
-  strandRow.hidden = !isSeniorHigh;
-  strandSelect.disabled = !isSeniorHigh;
-  strandSelect.required = isSeniorHigh;
-
-  if (!isSeniorHigh) {
-    strandSelect.value = "";
-  }
-}
-
-gradeSelect.addEventListener("change", updateStrandField);
-updateStrandField();
-
-const applicationStatusCsvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSdLE3Iwag4JTKcZs8JPrwL2Gj4L9eQG6GycI-1BOqQMvcEzcozHvYJ7lVTk_rUJW5NmSS2Bx3JAO-t/pub?output=csv";
-const inquiryEmailInput = inquiryForm.querySelector("#email");
-const accountEmailStorageKey = "dhla-demo-account-email";
-const accountStatusRefreshInterval = 5000;
-
 function parseCsvRows(csv) {
   const rows = [];
   let row = [];
@@ -188,6 +119,110 @@ function parseCsvRows(csv) {
 
   return rows;
 }
+
+const demoSessionStorageKey = "dhla-demo-session";
+
+function getDemoSession() {
+  const savedSession = sessionStorage.getItem(demoSessionStorageKey);
+  if (!savedSession) return null;
+
+  try {
+    const account = JSON.parse(savedSession);
+    if (account && typeof account.email === "string") return account;
+    sessionStorage.removeItem(demoSessionStorageKey);
+    return null;
+  } catch (error) {
+    console.error("Unable to read the demo account session.", error);
+    sessionStorage.removeItem(demoSessionStorageKey);
+    return null;
+  }
+}
+
+const sessionAction = document.querySelector("[data-session-action]");
+if (sessionAction) {
+  const demoSession = getDemoSession();
+  if (demoSession) {
+    sessionAction.textContent = "Sign out";
+    sessionAction.href = "#";
+    sessionAction.setAttribute("aria-label", `Sign out ${demoSession.email}`);
+    sessionAction.addEventListener("click", (event) => {
+      event.preventDefault();
+      sessionStorage.removeItem(demoSessionStorageKey);
+      localStorage.removeItem("dhla-demo-account-email");
+      window.location.assign("login.html");
+    });
+  }
+}
+
+window.addEventListener("scroll", () => {
+  if (!pageChromeFrame) {
+    pageChromeFrame = window.requestAnimationFrame(updatePageChrome);
+  }
+}, { passive: true });
+
+const sectionLinks = [...primaryNav.querySelectorAll('a[href^="#"]')];
+const navSections = [...new Set(sectionLinks.map((link) => link.hash.slice(1)))]
+  .map((id) => document.getElementById(id))
+  .filter(Boolean);
+
+if ("IntersectionObserver" in window) {
+  const sectionObserver = new IntersectionObserver((entries) => {
+    const activeSection = entries.find((entry) => entry.isIntersecting)?.target;
+    if (!activeSection) return;
+
+    sectionLinks.forEach((link) => {
+      if (link.hash === `#${activeSection.id}`) {
+        link.setAttribute("aria-current", "location");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+  }, { rootMargin: "-25% 0px -65% 0px" });
+
+  navSections.forEach((section) => sectionObserver.observe(section));
+}
+
+updatePageChrome();
+
+const inquiryForm = document.querySelector("#inquiry-form");
+if (inquiryForm) {
+const formFeedback = document.querySelector("#form-feedback");
+const statusFeedback = document.querySelector("#status-feedback");
+const gradeSelect = document.querySelector("#grade");
+const strandRow = document.querySelector("#strand-row");
+const strandSelect = document.querySelector("#strand");
+const submitButton = inquiryForm.querySelector('button[type="submit"]');
+const responseFrame = document.querySelector('iframe[name="google-form-response"]');
+const accountLoginTrigger = document.querySelector("#account-login-trigger");
+const accountLoginDialog = document.querySelector("#account-login-dialog");
+const accountLoginForm = document.querySelector("#account-login-form");
+const accountLoginEmail = document.querySelector("#account-login-email");
+const accountLoginEmailField = document.querySelector("#account-login-email-field");
+const accountLoginSubmit = document.querySelector("#account-login-submit");
+const accountLogoutButton = document.querySelector("#account-logout");
+const accountLoginFeedback = document.querySelector("#account-login-feedback");
+let submissionInProgress = false;
+let statusCheckInProgress = false;
+let accountStatusRefreshTimer = null;
+
+function updateStrandField() {
+  const isSeniorHigh = gradeSelect.value === "SHS";
+  strandRow.hidden = !isSeniorHigh;
+  strandSelect.disabled = !isSeniorHigh;
+  strandSelect.required = isSeniorHigh;
+
+  if (!isSeniorHigh) {
+    strandSelect.value = "";
+  }
+}
+
+gradeSelect.addEventListener("change", updateStrandField);
+updateStrandField();
+
+const applicationStatusCsvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSdLE3Iwag4JTKcZs8JPrwL2Gj4L9eQG6GycI-1BOqQMvcEzcozHvYJ7lVTk_rUJW5NmSS2Bx3JAO-t/pub?output=csv";
+const inquiryEmailInput = inquiryForm.querySelector("#email");
+const accountEmailStorageKey = "dhla-demo-account-email";
+const accountStatusRefreshInterval = 5000;
 
 function displayApplicationStatus(kind, status, detail) {
   const statusKey = JSON.stringify([kind, status, detail]);
@@ -464,6 +499,7 @@ responseFrame.addEventListener("load", () => {
   formFeedback.append(formLink, document.createTextNode(" or email deehwaliongacademy@gmail.com."));
   formFeedback.focus();
 });
+}
 
 function makeElement(tagName, className, text) {
   const element = document.createElement(tagName);
@@ -703,4 +739,6 @@ async function loadSchoolContent() {
   }
 }
 
-loadSchoolContent();
+if (document.querySelector("[data-carousel]")) {
+  loadSchoolContent();
+}

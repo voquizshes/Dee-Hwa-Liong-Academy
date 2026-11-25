@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0A2E6F">
+    <meta name="description" content="Sign in to your Dee Hwa Liong Academy demo account.">
+    <title>Sign in | Dee Hwa Liong Academy DEECO Inc.</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="script.js" defer></script>
+    <script src="login.js" defer></script>
+  </head>
+  <body>
+    <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7" /></symbol>
+      <symbol id="icon-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9" /></symbol>
+      <symbol id="icon-arrow-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" /></symbol>
+    </svg>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="index.html" aria-label="Dee Hwa Liong Academy home">
+          <img class="brand-logo" src="images/DHLA_Logo.png" alt="">
+          <span class="brand-name">Dee Hwa Liong <small>Academy</small></span>
+        </a>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav">
+          <span class="sr-only">Open navigation menu</span>
+          <span></span><span></span>
+        </button>
+        <nav class="primary-nav" id="primary-nav" aria-label="Main navigation">
+          <a href="index.html#about">Our school</a>
+          <a href="index.html#community">Student life</a>
+          <a href="index.html#news">News &amp; events</a>
+          <a href="enrollment.html">Enrollment</a>
+          <a class="account-login-button" data-session-action href="login.html">Sign in</a>
+          <a class="nav-cta" href="enrollment.html">Enroll now <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right" /></svg></a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="login-section section-wrap">
+        <div class="login-intro">
+          <p class="eyebrow eyebrow-dark">Welcome back</p>
+          <h1>Sign in to your<br><em>DEECO account.</em></h1>
+          <p>Use the email and password saved for your demo account.</p>
+          <div class="login-demo-notice" role="note">
+            <strong>Mockup only</strong>
+            <p>This page checks account rows in the spreadsheet from the browser, so its contents—including passwords—may be visible to site visitors. Use a public sheet with dummy accounts only; never use real passwords.</p>
+          </div>
+        </div>
+        <div class="login-card">
+          <form id="site-login-form">
+            <div class="form-heading">
+              <span class="form-step">DEECO ACCOUNT</span>
+              <h2>Sign in</h2>
+              <p>Enter your account details to continue.</p>
+            </div>
+            <label for="login-email">Email address
+              <input id="login-email" name="email" type="email" autocomplete="username" placeholder="you@example.com" required>
+            </label>
+            <label for="login-password">Password
+              <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+            </label>
+            <button class="button button-submit" id="login-submit" type="submit">Sign in <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right" /></svg></button>
+            <p class="login-feedback" id="login-feedback" role="status" aria-live="polite" tabindex="-1" hidden></p>
+            <div class="login-register">
+              <span>Need a demo account?</span>
+              <a href="https://docs.google.com/forms/d/e/1FAIpQLSfx4navns0dLGQist17PbJsfAvoTo0NiFqfQ6vUarBCNILUpg/viewform?usp=publish-editor" target="_blank" rel="noopener noreferrer">Open the DEECO account form <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right" /></svg></a>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-main">
+        <a class="brand footer-brand" href="index.html">
+          <img class="brand-logo" src="images/DHLA_Logo.png" alt="">
+          <span class="brand-name">Dee Hwa Liong <small>Academy</small></span>
+        </a>
+        <div class="footer-contact">
+          <p>Sta. Maria Compound Phase 4,<br>Marcos Hi-way, Santolan, Pasig, Philippines 1610</p>
+          <a href="mailto:deehwaliongacademy@gmail.com">deehwaliongacademy@gmail.com</a>
+        </div>
+        <div class="footer-links"><a href="index.html#about">Our school</a><a href="index.html#mission">Mission &amp; vision</a><a href="index.html#community">Student life</a><a href="index.html#news">News &amp; events</a><a href="enrollment.html">Enrollment</a></div>
+      </div>
+      <div class="footer-bottom"><span>© 2026 Dee Hwa Liong Academy DEECO Inc.</span><span>Demo account sign-in only. Do not use real credentials.</span></div>
+    </footer>
+    <a class="back-to-top" href="#main" aria-label="Back to top" hidden><svg class="icon" aria-hidden="true"><use href="#icon-arrow-up" /></svg></a>
+  </body>
+</html>
