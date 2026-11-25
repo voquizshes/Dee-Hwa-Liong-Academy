@@ -121,6 +121,7 @@ function parseCsvRows(csv) {
 }
 
 const demoSessionStorageKey = "dhla-demo-session";
+const acceptedApplicationStatusStorageKey = "dhla-demo-accepted-application-status";
 
 function getDemoSession() {
   const savedSession = sessionStorage.getItem(demoSessionStorageKey);
@@ -148,6 +149,7 @@ if (sessionAction) {
     sessionAction.addEventListener("click", (event) => {
       event.preventDefault();
       sessionStorage.removeItem(demoSessionStorageKey);
+      sessionStorage.removeItem(acceptedApplicationStatusStorageKey);
       localStorage.removeItem("dhla-demo-account-email");
       window.location.assign("login.html");
     });
@@ -193,14 +195,8 @@ const strandRow = document.querySelector("#strand-row");
 const strandSelect = document.querySelector("#strand");
 const submitButton = inquiryForm.querySelector('button[type="submit"]');
 const responseFrame = document.querySelector('iframe[name="google-form-response"]');
-const accountLoginTrigger = document.querySelector("#account-login-trigger");
-const accountLoginDialog = document.querySelector("#account-login-dialog");
-const accountLoginForm = document.querySelector("#account-login-form");
-const accountLoginEmail = document.querySelector("#account-login-email");
-const accountLoginEmailField = document.querySelector("#account-login-email-field");
-const accountLoginSubmit = document.querySelector("#account-login-submit");
-const accountLogoutButton = document.querySelector("#account-logout");
-const accountLoginFeedback = document.querySelector("#account-login-feedback");
+const applicationStatusTrigger = document.querySelector("#application-status-trigger");
+const signedInEmail = document.querySelector("#signed-in-email");
 let submissionInProgress = false;
 let statusCheckInProgress = false;
 let accountStatusRefreshTimer = null;
@@ -221,7 +217,6 @@ updateStrandField();
 
 const applicationStatusCsvUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSdLE3Iwag4JTKcZs8JPrwL2Gj4L9eQG6GycI-1BOqQMvcEzcozHvYJ7lVTk_rUJW5NmSS2Bx3JAO-t/pub?output=csv";
 const inquiryEmailInput = inquiryForm.querySelector("#email");
-const accountEmailStorageKey = "dhla-demo-account-email";
 const accountStatusRefreshInterval = 5000;
 
 function displayApplicationStatus(kind, status, detail) {
@@ -240,7 +235,10 @@ function displayApplicationStatus(kind, status, detail) {
     statusFeedback.dataset.statusKey = statusKey;
   }
   const updated = statusFeedback.querySelector(".status-updated");
-  updated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · auto-refreshes every 5 seconds`;
+  const refreshNote = kind === "accepted"
+    ? "refresh paused for this session"
+    : "auto-refreshes every 5 seconds";
+  updated.textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} · ${refreshNote}`;
   updated.classList.remove("is-stale");
   updated.removeAttribute("title");
   statusFeedback.hidden = false;
@@ -297,18 +295,22 @@ function showStatus(kind, status, detail, { focus = true } = {}) {
   if (focus) statusFeedback.focus();
 }
 
-function setDemoAccount(email) {
-  localStorage.setItem(accountEmailStorageKey, email);
-  accountLoginTrigger.textContent = "My account";
-  accountLoginTrigger.setAttribute("aria-label", `Signed in as ${email}`);
-  accountLoginEmail.value = email;
-  accountLoginEmail.readOnly = true;
-  accountLoginEmailField.hidden = true;
-  accountLoginSubmit.disabled = true;
-  accountLoginSubmit.hidden = true;
-  accountLogoutButton.hidden = false;
+function setSessionAccount(email) {
   inquiryEmailInput.value = email;
-  inquiryEmailInput.readOnly = true;
+  signedInEmail.textContent = `This inquiry will be sent as ${email}.`;
+  signedInEmail.hidden = false;
+}
+
+function showSignInRequired({ focus = true } = {}) {
+  displayApplicationStatus("not-found", "Sign in required", "Sign in to check your application status or send an enrollment inquiry.");
+  statusFeedback.querySelector(".status-updated").hidden = true;
+  if (!statusFeedback.querySelector(".status-sign-in-link")) {
+    const signInLink = makeElement("a", "status-sign-in-link", "Sign in");
+    signInLink.href = "login.html";
+    statusFeedback.append(signInLink);
+  }
+  inquiryForm.hidden = true;
+  if (focus) statusFeedback.focus();
 }
 
 function showNoApplicationMessage(detail, { focus = true } = {}) {
@@ -316,17 +318,52 @@ function showNoApplicationMessage(detail, { focus = true } = {}) {
   inquiryForm.hidden = false;
 }
 
-async function checkAndDisplayAccount(email, { focus = true, requireSavedAccount = false } = {}) {
+function getAcceptedStatusForSession(email) {
+  const savedStatus = sessionStorage.getItem(acceptedApplicationStatusStorageKey);
+  if (!savedStatus) return null;
+
+  try {
+    const application = JSON.parse(savedStatus);
+    if (
+      application
+      && application.email?.toLowerCase() === email.toLowerCase()
+      && application.kind === "accepted"
+      && typeof application.status === "string"
+      && typeof application.detail === "string"
+    ) {
+      return application;
+    }
+  } catch (error) {
+    console.error("Unable to read the accepted application status for this session.", error);
+  }
+
+  sessionStorage.removeItem(acceptedApplicationStatusStorageKey);
+  return null;
+}
+
+async function checkAndDisplayAccount(email, { focus = true } = {}) {
+  const signedInAccount = getDemoSession();
+  if (!signedInAccount?.email || signedInAccount.email.toLowerCase() !== email.toLowerCase()) {
+    showSignInRequired({ focus });
+    return null;
+  }
   if (statusCheckInProgress) return null;
   statusCheckInProgress = true;
   try {
     const application = await lookupApplication(email);
-    if (requireSavedAccount && localStorage.getItem(accountEmailStorageKey)?.toLowerCase() !== email.toLowerCase()) {
+    if (getDemoSession()?.email.toLowerCase() !== email.toLowerCase()) {
       return null;
     }
     if (application) {
       showStatus(application.kind, application.status, application.detail, { focus });
       inquiryForm.hidden = true;
+      if (application.kind === "accepted") {
+        sessionStorage.setItem(acceptedApplicationStatusStorageKey, JSON.stringify({
+          email: email.toLowerCase(),
+          ...application,
+        }));
+        stopAccountStatusRefresh();
+      }
     } else {
       showNoApplicationMessage("No inquiry is recorded for this email yet. You can complete the form below.", { focus });
     }
@@ -346,13 +383,13 @@ function stopAccountStatusRefresh() {
 function startAccountStatusRefresh(email) {
   stopAccountStatusRefresh();
   accountStatusRefreshTimer = window.setInterval(async () => {
-    if (statusCheckInProgress || localStorage.getItem(accountEmailStorageKey)?.toLowerCase() !== email.toLowerCase()) return;
+    if (statusCheckInProgress || getDemoSession()?.email.toLowerCase() !== email.toLowerCase()) return;
 
     try {
-      await checkAndDisplayAccount(email, { focus: false, requireSavedAccount: true });
+      await checkAndDisplayAccount(email, { focus: false });
     } catch (error) {
       console.error("Unable to refresh the application status.", error);
-      if (localStorage.getItem(accountEmailStorageKey)?.toLowerCase() === email.toLowerCase()) {
+      if (getDemoSession()?.email.toLowerCase() === email.toLowerCase()) {
         const updated = statusFeedback.querySelector(".status-updated");
         if (updated) {
           updated.textContent = "Could not refresh; retrying in 5 seconds";
@@ -364,77 +401,47 @@ function startAccountStatusRefresh(email) {
   }, accountStatusRefreshInterval);
 }
 
-accountLoginTrigger.addEventListener("click", () => {
-  const savedEmail = localStorage.getItem(accountEmailStorageKey);
-  accountLoginEmail.value = savedEmail || inquiryEmailInput.value;
-  accountLoginEmail.readOnly = Boolean(savedEmail);
-  accountLoginEmailField.hidden = Boolean(savedEmail);
-  accountLoginSubmit.disabled = Boolean(savedEmail);
-  accountLoginSubmit.hidden = Boolean(savedEmail);
-  accountLogoutButton.hidden = !savedEmail;
-  accountLoginFeedback.textContent = "";
-  accountLoginFeedback.hidden = true;
-  accountLoginDialog.showModal();
-  accountLoginEmail.focus();
-});
+applicationStatusTrigger.addEventListener("click", async () => {
+  const signedInAccount = getDemoSession();
+  if (!signedInAccount?.email) {
+    showSignInRequired();
+    return;
+  }
+  const acceptedStatus = getAcceptedStatusForSession(signedInAccount.email);
+  if (acceptedStatus) {
+    showStatus(acceptedStatus.kind, acceptedStatus.status, acceptedStatus.detail);
+    inquiryForm.hidden = true;
+    return;
+  }
+  if (statusCheckInProgress) return;
 
-document.querySelector("#account-login-close").addEventListener("click", () => {
-  accountLoginDialog.close();
-});
-
-accountLogoutButton.addEventListener("click", () => {
-  stopAccountStatusRefresh();
-  localStorage.removeItem(accountEmailStorageKey);
-  accountLoginTrigger.textContent = "Account login";
-  accountLoginTrigger.removeAttribute("aria-label");
-  accountLoginEmail.value = "";
-  accountLoginEmail.readOnly = false;
-  accountLoginEmailField.hidden = false;
-  accountLoginSubmit.disabled = false;
-  accountLoginSubmit.hidden = false;
-  accountLogoutButton.hidden = true;
-  inquiryEmailInput.value = "";
-  inquiryEmailInput.readOnly = false;
-  inquiryForm.hidden = false;
-  statusFeedback.hidden = true;
-  statusFeedback.replaceChildren();
-  delete statusFeedback.dataset.statusKey;
-  accountLoginDialog.close();
-});
-
-accountLoginDialog.addEventListener("click", (event) => {
-  if (event.target === accountLoginDialog) accountLoginDialog.close();
-});
-
-accountLoginForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const savedEmail = localStorage.getItem(accountEmailStorageKey);
-  if (savedEmail) return;
-  if (!accountLoginForm.reportValidity() || statusCheckInProgress) return;
-  const email = accountLoginEmail.value.trim();
-  accountLoginSubmit.disabled = true;
-  accountLoginFeedback.textContent = "Checking the published enrollment spreadsheet…";
-  accountLoginFeedback.hidden = false;
+  applicationStatusTrigger.disabled = true;
   try {
-    await checkAndDisplayAccount(email);
-    setDemoAccount(email);
-    startAccountStatusRefresh(email);
-    accountLoginDialog.close();
-    document.querySelector("#enrollment").scrollIntoView({ behavior: "smooth", block: "start" });
+    await checkAndDisplayAccount(signedInAccount.email);
   } catch (error) {
     console.error("Unable to check the application status.", error);
-    accountLoginFeedback.textContent = error.name === "AbortError"
-      ? "The status check timed out. Please try again."
-      : "The published spreadsheet could not be reached. Please try again before sending an inquiry.";
+    showStatus(
+      "unavailable",
+      "Status unavailable",
+      error.name === "AbortError"
+        ? "The status check timed out. Please try again."
+        : "The published spreadsheet could not be reached. Please try again later.",
+    );
   } finally {
-    accountLoginSubmit.disabled = false;
+    applicationStatusTrigger.disabled = false;
   }
 });
 
 inquiryForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!inquiryForm.reportValidity() || submissionInProgress || statusCheckInProgress) return;
-  const email = inquiryEmailInput.value.trim();
+  const signedInAccount = getDemoSession();
+  if (!signedInAccount?.email) {
+    showSignInRequired();
+    return;
+  }
+  const email = signedInAccount.email.trim().toLowerCase();
+  inquiryEmailInput.value = email;
   submitButton.disabled = true;
   formFeedback.textContent = "Checking for an existing inquiry before sending…";
   formFeedback.hidden = false;
@@ -448,6 +455,10 @@ inquiryForm.addEventListener("submit", async (event) => {
     }
 
     showNoApplicationMessage("No previous inquiry was found. Your inquiry is being sent now.");
+    if (getDemoSession()?.email.toLowerCase() !== email) {
+      showSignInRequired();
+      return;
+    }
     formFeedback.textContent = "Sending your inquiry to Google Forms…";
     formFeedback.hidden = false;
     submissionInProgress = true;
@@ -468,19 +479,28 @@ inquiryForm.addEventListener("submit", async (event) => {
   }
 });
 
-const savedAccountEmail = localStorage.getItem(accountEmailStorageKey);
-if (savedAccountEmail) {
-  setDemoAccount(savedAccountEmail);
-  startAccountStatusRefresh(savedAccountEmail);
-  checkAndDisplayAccount(savedAccountEmail).catch((error) => {
-    console.error("Unable to restore the demo account status.", error);
-    showStatus("unavailable", "Status unavailable", "The spreadsheet could not be reached. Automatic checks will retry every 5 seconds.");
-    const updated = statusFeedback.querySelector(".status-updated");
-    if (updated) {
-      updated.textContent = "Could not refresh; retrying in 5 seconds";
-      updated.classList.add("is-stale");
-    }
-  });
+const signedInAccount = getDemoSession();
+if (signedInAccount?.email) {
+  setSessionAccount(signedInAccount.email);
+  const acceptedStatus = getAcceptedStatusForSession(signedInAccount.email);
+  if (acceptedStatus) {
+    showStatus(acceptedStatus.kind, acceptedStatus.status, acceptedStatus.detail, { focus: false });
+    inquiryForm.hidden = true;
+  } else {
+    inquiryForm.hidden = false;
+    startAccountStatusRefresh(signedInAccount.email);
+    checkAndDisplayAccount(signedInAccount.email, { focus: false }).catch((error) => {
+      console.error("Unable to check the signed-in account application status.", error);
+      showStatus("unavailable", "Status unavailable", "The spreadsheet could not be reached. Automatic checks will retry every 5 seconds.", { focus: false });
+      const updated = statusFeedback.querySelector(".status-updated");
+      if (updated) {
+        updated.textContent = "Could not refresh; retrying in 5 seconds";
+        updated.classList.add("is-stale");
+      }
+    });
+  }
+} else {
+  showSignInRequired({ focus: false });
 }
 
 responseFrame.addEventListener("load", () => {

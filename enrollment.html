@@ -39,26 +39,11 @@
           <a href="index.html#news">News &amp; events</a>
           <a href="#enrollment">Enrollment</a>
           <a class="account-login-button" data-session-action href="login.html">Sign in</a>
-          <button class="account-login-button" id="account-login-trigger" type="button">Application status</button>
+          <button class="account-login-button" id="application-status-trigger" type="button">Application status</button>
           <a class="nav-cta" href="#inquiry-form">Enroll now <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right" /></svg></a>
         </nav>
       </div>
     </header>
-
-    <dialog class="account-dialog" id="account-login-dialog" aria-labelledby="account-login-title">
-      <form class="account-login-form" id="account-login-form">
-        <button class="account-dialog-close" id="account-login-close" type="button" aria-label="Close account login"><svg class="icon" aria-hidden="true"><use href="#icon-close" /></svg></button>
-        <span class="form-step">DEMO ACCOUNT</span>
-        <h2 id="account-login-title">View your enrollment status.</h2>
-        <p>Sign in with the email address used for your inquiry. Your email stays saved on this browser, and your application status refreshes every 5 seconds.</p>
-        <label id="account-login-email-field" for="account-login-email">Email address
-          <input id="account-login-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
-        </label>
-        <button class="button button-submit" id="account-login-submit" type="submit">Continue with email <svg class="icon" aria-hidden="true"><use href="#icon-arrow-right" /></svg></button>
-        <button class="account-logout-button" id="account-logout" type="button" hidden>Sign out</button>
-        <div class="account-login-feedback" id="account-login-feedback" role="status" aria-live="polite" hidden></div>
-      </form>
-    </dialog>
 
     <main id="main">
       <section class="enrollment-section section-wrap" id="enrollment">
@@ -77,11 +62,11 @@
           </div>
           <div class="enrollment-access">
             <div class="status-feedback" id="status-feedback" role="region" aria-label="Enrollment application status" tabindex="-1" hidden></div>
-            <form class="inquiry-form" id="inquiry-form" action="https://docs.google.com/forms/d/e/1FAIpQLSd4diHGpYbc2F1xBsvnhcep1Gwej70uXtsUgeBL7k_y_dfuPQ/formResponse" method="post" target="google-form-response">
-              <div class="form-heading"><span class="form-step">ENROLLMENT INQUIRY</span><h3>Let’s start a conversation.</h3><p>Fields marked <span aria-hidden="true">*</span> are required.</p></div>
+            <form class="inquiry-form" id="inquiry-form" action="https://docs.google.com/forms/d/e/1FAIpQLSd4diHGpYbc2F1xBsvnhcep1Gwej70uXtsUgeBL7k_y_dfuPQ/formResponse" method="post" target="google-form-response" hidden>
+              <div class="form-heading"><span class="form-step">ENROLLMENT INQUIRY</span><h3>Let’s start a conversation.</h3><p>Fields marked <span aria-hidden="true">*</span> are required.</p><p class="signed-in-email" id="signed-in-email" hidden></p></div>
               <div class="form-row">
                 <label for="parent-name">Parent or guardian name <span aria-hidden="true">*</span><input id="parent-name" name="entry.2005620554" type="text" autocomplete="off" placeholder="Sample name" required></label>
-                <label for="email">Email address <span aria-hidden="true">*</span><input id="email" name="entry.1045781291" type="email" autocomplete="off" placeholder="sample@example.com" required></label>
+                <input id="email" name="entry.1045781291" type="hidden">
               </div>
               <div class="form-row">
                 <label for="student-name">Student name <span aria-hidden="true">*</span><input id="student-name" name="entry.1065046570" type="text" autocomplete="off" placeholder="Sample student name" required></label>

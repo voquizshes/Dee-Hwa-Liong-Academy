@@ -55,6 +55,7 @@ siteLoginForm.addEventListener("submit", async (event) => {
       return;
     }
 
+    sessionStorage.removeItem("dhla-demo-accepted-application-status");
     sessionStorage.setItem(demoSessionStorageKey, JSON.stringify({
       email: account.email,
       signedInAt: new Date().toISOString(),
