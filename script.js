@@ -42,6 +42,7 @@ const revealTargets = document.querySelectorAll([
   ".enrollment-top > *",
   ".step",
   ".inquiry-form",
+  ".school-calendar",
   ".closing-content",
 ].join(", "));
 const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -687,6 +688,126 @@ function setupCarousel(root, items, kind) {
   showSlide(0);
 }
 
+function setupSchoolCalendar(events) {
+  const calendar = document.querySelector("[data-school-calendar]");
+  const monthLabel = calendar.querySelector("[data-calendar-month]");
+  const daysContainer = calendar.querySelector("[data-calendar-days]");
+  const selectedDateLabel = calendar.querySelector("[data-calendar-selected-date]");
+  const eventList = calendar.querySelector("[data-calendar-event-list]");
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  let visibleMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  let selectedDate = new Date(today);
+
+  const eventsByDate = new Map();
+  events.forEach((event) => {
+    const [year, month, day] = event.date.split("-").map(Number);
+    const eventDate = new Date(year, month - 1, day);
+    if (Number.isNaN(eventDate.getTime())) return;
+    const key = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const dayEvents = eventsByDate.get(key) ?? [];
+    dayEvents.push(event);
+    eventsByDate.set(key, dayEvents);
+  });
+
+  function dateKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  }
+
+  function renderSelectedDate() {
+    selectedDateLabel.textContent = selectedDate.toLocaleDateString(undefined, {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+    });
+
+    const selectedEvents = eventsByDate.get(dateKey(selectedDate)) ?? [];
+    if (selectedEvents.length === 0) {
+      eventList.replaceChildren(makeElement(
+        "p",
+        "calendar-empty",
+        selectedDate > today
+          ? "No events have been announced for this date."
+          : "No events are listed for this date.",
+      ));
+      return;
+    }
+
+    const eventCards = selectedEvents.map((event) => {
+      const card = makeElement("article", "calendar-event");
+      card.append(
+        makeElement("span", "calendar-event-category", event.category),
+        makeElement("h5", "", event.title),
+      );
+      if (event.description) {
+        card.append(makeElement("p", "", event.description));
+      }
+      return card;
+    });
+    eventList.replaceChildren(...eventCards);
+  }
+
+  function renderCalendar() {
+    const year = visibleMonth.getFullYear();
+    const month = visibleMonth.getMonth();
+    const firstWeekday = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    monthLabel.textContent = visibleMonth.toLocaleDateString(undefined, {
+      month: "long",
+      year: "numeric",
+    });
+    daysContainer.setAttribute("aria-label", monthLabel.textContent);
+
+    const calendarCells = [];
+    for (let blank = 0; blank < firstWeekday; blank += 1) {
+      calendarCells.push(makeElement("span", "calendar-day calendar-day-empty"));
+    }
+
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const date = new Date(year, month, day);
+      const key = dateKey(date);
+      const dayEvents = eventsByDate.get(key) ?? [];
+      const button = makeElement("button", "calendar-day", String(day));
+      button.type = "button";
+      button.dataset.date = key;
+      button.setAttribute("aria-pressed", String(key === dateKey(selectedDate)));
+      button.setAttribute("aria-label", `${date.toLocaleDateString(undefined, {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })}${dayEvents.length ? `, ${dayEvents.length} ${dayEvents.length === 1 ? "event" : "events"}` : ""}`);
+      if (key === dateKey(today)) button.classList.add("is-today");
+      if (dayEvents.length > 0) button.classList.add("has-event");
+      button.addEventListener("click", () => {
+        selectedDate = date;
+        daysContainer.querySelectorAll("button[data-date]").forEach((dateButton) => {
+          dateButton.setAttribute("aria-pressed", String(dateButton.dataset.date === key));
+        });
+        renderSelectedDate();
+      });
+      calendarCells.push(button);
+    }
+
+    daysContainer.replaceChildren(...calendarCells);
+  }
+
+  function changeMonth(offset) {
+    const day = selectedDate.getDate();
+    visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + offset, 1);
+    const lastDay = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0).getDate();
+    selectedDate = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), Math.min(day, lastDay));
+    renderCalendar();
+    renderSelectedDate();
+  }
+
+  calendar.querySelector("[data-calendar-previous]").addEventListener("click", () => changeMonth(-1));
+  calendar.querySelector("[data-calendar-next]").addEventListener("click", () => changeMonth(1));
+  renderCalendar();
+  renderSelectedDate();
+}
+
 function renderFeaturedClubs(clubs) {
   const grid = document.querySelector("[data-clubs]");
   if (!Array.isArray(clubs) || clubs.length === 0) {
@@ -743,6 +864,7 @@ async function loadSchoolContent() {
     const content = await response.json();
     setupCarousel(document.querySelector('[data-carousel="news"]'), content.news, "news");
     setupCarousel(document.querySelector('[data-carousel="events"]'), content.events, "events");
+    setupSchoolCalendar(content.events);
     setupCarousel(document.querySelector('[data-carousel="gallery"]'), content.gallery, "gallery");
     renderFeaturedClubs(content.clubs);
   } catch (error) {
@@ -751,6 +873,17 @@ async function loadSchoolContent() {
       message.textContent = "School updates could not be loaded. Please refresh the page to try again.";
       message.classList.add("carousel-load-error");
     });
+    const calendar = document.querySelector("[data-school-calendar]");
+    if (calendar) {
+      calendar.querySelector("[data-calendar-month]").textContent = "Calendar unavailable";
+      calendar.querySelector("[data-calendar-days]").replaceChildren(makeElement(
+        "p",
+        "calendar-load-error",
+        "School events could not be loaded. Please refresh the page to try again.",
+      ));
+      calendar.querySelector("[data-calendar-previous]").disabled = true;
+      calendar.querySelector("[data-calendar-next]").disabled = true;
+    }
     const clubsMessage = document.querySelector("[data-clubs] .club-message");
     if (clubsMessage) {
       clubsMessage.textContent = "Featured clubs could not be loaded. Please refresh the page to try again.";

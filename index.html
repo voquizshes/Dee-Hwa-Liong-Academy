@@ -181,6 +181,33 @@
           </div>
           <p>Catch up on the stories, celebrations, and moments bringing Deehwalians together.</p>
         </div>
+        <section class="school-calendar" aria-labelledby="calendar-title" data-school-calendar>
+          <div class="calendar-heading">
+            <div>
+              <span class="carousel-kicker">PLAN AHEAD</span>
+              <h3 id="calendar-title">School event calendar</h3>
+            </div>
+            <div class="calendar-month-controls" aria-label="Calendar month controls">
+              <button class="carousel-button" type="button" data-calendar-previous aria-label="Previous month"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-left" /></svg></button>
+              <h4 data-calendar-month aria-live="polite"></h4>
+              <button class="carousel-button" type="button" data-calendar-next aria-label="Next month"><svg class="icon" aria-hidden="true"><use href="#icon-arrow-right" /></svg></button>
+            </div>
+          </div>
+          <div class="calendar-layout">
+            <div class="calendar-main">
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+              </div>
+              <div class="calendar-days" data-calendar-days role="group" aria-label="Calendar dates"></div>
+              <p class="calendar-key"><span aria-hidden="true"></span> School event</p>
+            </div>
+            <aside class="calendar-events" aria-live="polite" aria-atomic="true">
+              <span class="calendar-events-label">SELECTED DATE</span>
+              <h4 data-calendar-selected-date></h4>
+              <div data-calendar-event-list></div>
+            </aside>
+          </div>
+        </section>
         <section class="update-carousel" aria-labelledby="news-title" data-carousel="news">
           <div class="carousel-heading">
             <div><span class="carousel-kicker">STORIES &amp; ANNOUNCEMENTS</span><h3 id="news-title">Latest news</h3></div>
